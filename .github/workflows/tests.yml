@@ -42,7 +42,7 @@ jobs:
           '
           container="$(docker run -d -p 127.0.0.1:8505:8505 -v "$fixtures:/fixture:ro" roadvision-dashboard /fixture/model.pt)"
           trap 'docker logs "$container"; docker rm -f "$container"' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8505/api/state
+          curl --retry 25 --retry-all-errors --retry-delay 1 --max-time 4 -fsS http://127.0.0.1:8505/api/state
           curl -fsS http://127.0.0.1:8505/ | grep 'Road damage inspection'
           curl -fsS -H 'Content-Type: image/png' --data-binary "@$fixtures/frame.png" \
             http://127.0.0.1:8505/api/detect | python3 -c '
