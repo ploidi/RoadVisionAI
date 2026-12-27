@@ -1,0 +1,13 @@
+{
+  "sources": {
+    "Italy": 86,
+    "India": 120
+  },
+  "excluded": {},
+  "images": 206,
+  "boxes": {
+    "1": 215,
+    "2": 154
+  },
+  "manifest_sha256": "a5a8fd607b652f10515a52509efbec6d3e4190df450bc2fc0e8e885a1848ab3a"
+}

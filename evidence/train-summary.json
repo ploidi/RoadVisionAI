@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "Italy": 640,
+    "Japan": 192,
+    "China_MotorBike": 256
+  },
+  "excluded": {},
+  "images": 1088,
+  "boxes": {
+    "2": 1693,
+    "1": 446
+  },
+  "manifest_sha256": "564c6bae047ace27ca0ab48eae1d6744ba6f16778ac8b40d7b7b854ab38eed21"
+}

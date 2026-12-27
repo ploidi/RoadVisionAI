@@ -1,0 +1,12 @@
+{
+  "sources": {
+    "Czech": 240
+  },
+  "excluded": {},
+  "images": 240,
+  "boxes": {
+    "2": 110,
+    "1": 13
+  },
+  "manifest_sha256": "88f027c8b75e32f5f4831e2d681c1a7955e10f174b651acfbe37c0cdbebd38d2"
+}

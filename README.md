@@ -1,100 +1,46 @@
 # RoadVision AI
 
-RoadVision AI is a computer vision portfolio project for reviewing road defects and grouping related captures so that one defect can be reviewed across multiple frames. The initial implementation audits dataset quality, label geometry, and leakage across proposed dataset splits.
+**Road defect detection under domain shift.** A computer-vision case study in pothole and road-surface crack detection, from annotation intake to an independent country-held-out benchmark.
 
-## Run the audit
+![Portfolio overview with a synthetic road diagram and reference boxes](media/overview.png)
 
-Use Python 3.12 for consistency with CI and Docker.
+[Watch the silent walkthrough](media/roadvision-walkthrough.mp4) · [Final evaluation](docs/final-evaluation.md) · [Reproduce the experiment](docs/reproduce.md)
+
+## What I built
+
+- A dataset audit for corrupt files, invalid boxes, duplicates, and split leakage, with explicit COCO and YOLO ingestion.
+- A transfer-learning pipeline that compares an initial SSDLite pilot with a higher-resolution Faster R-CNN detector and records per-class precision, recall, F1, and COCO mAP.
+- A local English-language inspection dashboard for images and selected video frames, with confidence filters, box overlays, and a performance panel.
+- Offline inputs and Docker targets for the audit and dashboard, plus GitHub Actions coverage for a clean install and synthetic inference smoke test.
+
+## Experimental design
+
+The final model trains on images from **Italy, Japan, and China**. Development validation uses the Italian smartphone partition and an earlier India evaluation cohort. **The Czech Republic is held out from all checkpoint and confidence selection.** The final model reached **4.23% mAP@0.50** on 240 Czech images. The release report gives class counts and reliability limits.
+
+The training and analysis code are public. The source archives, raw images, checkpoint weights, original filenames, and per-image predictions remain outside the release. The walkthrough uses an original synthetic road diagram and aggregate test metrics. The scope is potholes and cracks.
+
+## Run locally
+
+Use Python 3.12. Install the lightweight audit dependencies and run the tests:
 
 ```sh
-python3.12 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-python -m roadvision.audit data/raw
+python -m roadvision.audit /path/to/images
 ```
 
-With reviewed annotations and capture groups, run:
-
-```sh
-python -m roadvision.audit data/raw --manifest data/frames.csv --boxes data/boxes.csv
-```
-
-The report includes resolution counts, known annotation states, exact file and pixel matches, a count of images with EXIF GPS entries, split counts, and audit issues. The command exits with status 1 when it finds issues. Keep reports with private data because they can contain filenames and group IDs.
-
-| Input | Required CSV columns |
-| --- | --- |
-| Frame manifest | `path,group,split,annotation,training_rights` |
-| Bounding boxes | `path,class,x1,y1,x2,y2` |
-
-Paths are case-sensitive POSIX paths relative to the image root. The split can be blank during review or set to `train`, `validation`, or `test`. Assign the same group ID to all related images from a route segment, capture session, or source sequence. Merge any groups with confirmed repeated scenes before splitting. Use `complete` and `cleared` only after annotation and usage-rights review. A reviewed negative frame has a complete manifest row and no box rows. Coordinates are pixel-edge coordinates on the EXIF-oriented image, with the right and bottom edges allowed to equal the image dimensions.
-
-## Run with Docker
-
-```sh
-docker build -t roadvision-audit .
-docker run --rm --mount "type=bind,src=$PWD/data,dst=/data,readonly" \
-  roadvision-audit /data/raw --manifest /data/frames.csv --boxes /data/boxes.csv
-```
-
-## Data and evaluation
-
-See the [discovery report](docs/data-readiness.md) for source provenance, hardware findings, and the evaluation protocol. Current duplicate checks cover exact file bytes and exact decoded pixels. Review near-duplicates, visual identifiers, and capture group assignments independently before training or sharing. An audit pass validates the supplied records. Dataset-wide split coverage and per-class sample support require a separate review.
-
-## SSDLite pilot and dashboard
-
-The pilot predicts potholes and cracks. Arcioni v1 uses the GoPro capture domain for training and the smartphone capture domain for validation. See [data readiness](docs/data-readiness.md) for source attribution and caveats.
+After [training a local checkpoint](docs/reproduce.md), install `requirements-model.txt` and start the dashboard:
 
 ```sh
 python -m pip install -r requirements-model.txt
-python -m roadvision.prepare_arcioni data/intake/arcioni data/processed/arcioni
-python -m roadvision.baseline --device cpu train \
-  data/intake/arcioni-road-damage.zip \
-  data/processed/arcioni/train.json data/processed/arcioni/validation.json \
-  runs/arcioni-ssdlite --epochs 3 --batch-size 8 --pretrained-backbone
-python -m roadvision.dashboard runs/arcioni-ssdlite/model.pt \
-  --validation runs/arcioni-ssdlite/validation.json
+python -m roadvision.dashboard runs/final/model.pt --architecture faster_rcnn \
+  --validation runs/final/validation.json --external-test runs/final/external-test.json
 ```
 
-Open [RoadVision AI on loopback](http://127.0.0.1:8505). Choose an image or load a video and seek to the frame you want to inspect. Run detection and adjust the class filter or confidence threshold. The server processes selected frames in memory and binds to the local interface. Use a checkpoint you trained locally or obtained from a trusted source. The checkpoint is selected by validation mAP@0.50:0.95, and the F1 operating point is selected on validation. The optional `--external-test` report appears separately.
+Open [the local dashboard](http://127.0.0.1:8505). Input media stays on the local machine. The detector supports two classes and is an experimental model for evaluation.
 
-Set `TORCH_HOME` to a local cache directory to reuse the initial weights. Use `--device mps` after verifying Metal is available, or `--device cuda` on an NVIDIA machine. The current Dockerfile packages the audit CLI.
+## Evidence and attribution
 
-To reproduce the frozen external pothole test:
-
-```sh
-python -m roadvision.prepare_hrp4k data/intake/hrp4k-test \
-  data/intake/arcioni-road-damage.zip \
-  data/processed/arcioni/train.json data/processed/arcioni/validation.json
-python -m roadvision.baseline --device cpu evaluate \
-  data/intake/hrp4k-test/images data/intake/hrp4k-test/test.json \
-  runs/arcioni-ssdlite/model.pt --batch-size 2 > runs/arcioni-ssdlite/external-test.json
-```
-
-Pass `--external-test runs/arcioni-ssdlite/external-test.json` when starting the dashboard to display the independent result alongside validation. See the [pilot report](docs/pilot.md) for measurements and limitations.
-
-## Higher-resolution Faster R-CNN experiment
-
-[Experiment design and error analysis](docs/experiment-v2.md)
-
-The repeatable country samples use the pinned release declared in `roadvision/intake_rdd.py`. Save the Hugging Face dataset metadata at `data/intake/rdd-v2/source.json` using the dataset revision endpoint, then run:
-
-```sh
-python -m roadvision.intake_rdd data/intake/rdd-v2 --partition train
-python -m roadvision.prepare_v2 data/processed/arcioni \
-  data/intake/arcioni-road-damage.zip data/intake/rdd-v2 data/processed/v2
-python -m roadvision.faster_rcnn --device cpu train \
-  data/processed/v2/development.zip data/processed/v2/train.json \
-  data/processed/v2/validation.json runs/faster-rcnn-v2 --epochs 2
-```
-
-Freeze the selected checkpoint before preparing or scoring the independent India holdout:
-
-```sh
-python -m roadvision.intake_rdd data/intake/rdd-v2 --partition test
-python -m roadvision.prepare_v2 data/processed/arcioni \
-  data/intake/arcioni-road-damage.zip data/intake/rdd-v2 data/processed/v2 --test
-python -m roadvision.faster_rcnn --device cpu evaluate \
-  data/processed/v2/test.zip data/processed/v2/test.json \
-  runs/faster-rcnn-v2/model.pt runs/faster-rcnn-v2/external-test.json
-```
+[Release protocol and results](docs/final-evaluation.md) · [Pilot audit](docs/pilot.md) · [Earlier error analysis](docs/experiment-v2.md) · [Dataset and weights attribution](docs/reproduce.md) · [Portfolio materials](docs/portfolio.md)
