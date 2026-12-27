@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoadVision AI</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap masthead">
+      <span class="brand">RoadVision<span> AI</span></span>
+      <span class="local">Local workspace</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>Road damage inspection</h1>
+      <p>Review pothole and crack detections in an image or a selected video frame.</p>
+    </section>
+    <section class="workspace" aria-label="Inspection workspace">
+      <article class="panel source">
+        <div class="panel-head">
+          <h2>Media preview</h2>
+          <button type="button" class="button" id="choose">Choose media</button>
+          <input type="file" id="file" accept="image/*,video/*" hidden>
+        </div>
+        <div class="viewport">
+          <p id="placeholder">Select a road image or video to begin.</p>
+          <canvas id="preview" hidden aria-label="Media preview with detection boxes"></canvas>
+        </div>
+        <div class="media-toolbar">
+          <video id="video" hidden controls preload="auto" playsinline></video>
+          <button type="button" class="secondary" id="analyze" disabled>Analyze frame</button>
+          <span id="status" aria-live="polite">Ready</span>
+        </div>
+      </article>
+      <aside class="panel insights">
+        <div class="panel-head">
+          <h2>Detections</h2>
+          <output id="count">0</output>
+        </div>
+        <div class="controls">
+          <label for="confidence">Confidence threshold <output id="threshold-label">–</output></label>
+          <input type="range" id="confidence" min="0.01" max="1" step="0.01" value="0.25" disabled>
+          <label for="class-filter">Class</label>
+          <select id="class-filter">
+            <option>All</option>
+            <option>Pothole</option>
+            <option>Crack</option>
+          </select>
+        </div>
+        <ul id="detections"><li class="empty">Analyze media to see results.</li></ul>
+      </aside>
+    </section>
+    <section class="panel evaluation">
+      <div class="panel-head"><h2>Model evaluation</h2></div>
+      <div id="evaluation">Loading the local evaluation report…</div>
+    </section>
+  </main>
+</body>
+</html>
