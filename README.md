@@ -1,5 +1,7 @@
 # RoadVision AI
 
+[![Release checks](https://github.com/ploidi/RoadVisionAI/actions/workflows/tests.yml/badge.svg)](https://github.com/ploidi/RoadVisionAI/actions/workflows/tests.yml)
+
 **Road defect detection under domain shift.** A computer-vision case study in pothole and road-surface crack detection, from annotation intake to an independent country-held-out benchmark.
 
 ![Portfolio overview with a synthetic road diagram and reference boxes](media/overview.png)
